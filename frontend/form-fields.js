@@ -14,7 +14,7 @@ function detailControl(key,title,current=''){
  const values=key.startsWith('check_')?['Ya','Tidak']:key==='instrument_kind'?null:options[key];
  if(values){input=node('select');input.append(new Option('Tidak diisi',''),...values.map(value=>new Option(value,value)));if(current&&!values.includes(current))input.append(new Option('Nilai tersimpan: '+current,current));}
  else{input=node(['notes','counterpoise_weights'].includes(key)?'textarea':'input');input.maxLength=key==='notes'?1000:key==='stamping_fee'?20:200;if(key==='stamping_fee'){moneyInput(input);}}
- input.name='detail_'+key;input.setAttribute('aria-label',title);input.value=current;wrap.append(input);return wrap;
+ input.name='detail_'+key;input.setAttribute('aria-label',title);input.value=key==='stamping_fee'?moneyText(current):current;wrap.append(input);return wrap;
 }
 function arrangeFormFields(form){
  const root=form.getAttribute('id')==='product-form'?$('detail-fields'):$('print-product-fields');
