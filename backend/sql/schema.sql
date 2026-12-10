@@ -198,3 +198,9 @@ CREATE TABLE IF NOT EXISTS app_customer_merges (
  merged_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
  INDEX merge_target(target_id)
 ) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS app_product_batches (
+ request_id VARCHAR(36) PRIMARY KEY, user_id VARCHAR(36) NOT NULL,
+ input_hash CHAR(64) NOT NULL, product_ids JSON NOT NULL,
+ created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
