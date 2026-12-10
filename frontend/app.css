@@ -98,3 +98,5 @@
 .batch-radio-group{margin:0;padding:8px 10px;min-width:0}.batch-radio-group legend{font-size:13px}.batch-radio-group label{display:inline-flex;align-items:center;gap:7px;margin:3px 12px 3px 0;padding:5px 0;font-weight:500;cursor:pointer}.batch-radio-group input[type=radio]{width:22px;height:22px;min-width:22px;margin:0;flex:none;accent-color:var(--green)}
 
 .preset-setting-row{display:flex;align-items:center;gap:8px;margin:8px 0}.preset-setting-row input{flex:1;min-width:0}.preset-setting-row button{flex:none}#preset-option-list{max-width:680px}#preset-add-form{margin:16px 0}
+
+.offline-review-row{border:1px solid var(--line,#d0ddd3);padding:12px;margin:12px 0}.offline-review-row pre{white-space:pre-wrap;overflow-wrap:anywhere;max-width:100%}#offline-review{margin:16px 0}#offline-panel input[type=file]{max-width:100%}
