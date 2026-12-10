@@ -100,3 +100,5 @@
 .preset-setting-row{display:flex;align-items:center;gap:8px;margin:8px 0}.preset-setting-row input{flex:1;min-width:0}.preset-setting-row button{flex:none}#preset-option-list{max-width:680px}#preset-add-form{margin:16px 0}
 
 .offline-review-row{border:1px solid var(--line,#d0ddd3);padding:12px;margin:12px 0}.offline-review-row pre{white-space:pre-wrap;overflow-wrap:anywhere;max-width:100%}#offline-review{margin:16px 0}#offline-panel input[type=file]{max-width:100%}
+
+#offline-result{white-space:pre-wrap;overflow-wrap:anywhere}
