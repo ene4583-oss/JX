@@ -1,6 +1,6 @@
 # Jian Xu Stamping Workspace
 
-Version **2026.12.10.1**. Node.js, HTML, JavaScript and MySQL. No Java installation is required.
+Version **2026.12.10.2**. Node.js, HTML, JavaScript and MySQL. No Java installation is required.
 
 ## Start on Windows
 
@@ -447,36 +447,40 @@ Address corrections affect only the selected customer's same-name, same-old-addr
 
 Customer identity is name + address + Kawasan. Add/Edit Product and queue edits change only the current product, attaching it to the matching three-field customer or keeping a private customer record for a product-only contact correction. Existing shared customers are not mutated through product saves or Complete. Only Edit all products/customer Save updates the same old name/address/Kawasan group; other areas, addresses and names stay untouched. Matching an existing destination merges only that group. Legacy name/address customer keys are reused only when Kawasan also matches. Import repair can still fill a missing Kawasan from the same source data.
 
-## Jadual 6 / Jadual 7 from Yearly Record (2026.12.10.1)
+## Jadual 6 / Jadual 7 from Yearly Record (2026.12.10.2)
 
 Complete Record adds Print Jadual 6 (Baru) and Print Jadual 7 (Lama). Only explicitly checked Complete Record entries are used, across searches and pages; product library, import history and Print Queue are excluded. Each stamping occurrence remains its own entry. B/Baru/New maps to Jadual 6; L/Lama/Old to Jadual 7. Unknown conditions are never guessed and block both reports until corrected. Missing required fields block the affected report; review links open the original completed record. Trash records are excluded.
 
 The layouts were extracted only from the Jadual 6 and Jadual 7 sheets of the revised 2026 Yearly Record.xlsm, not the earlier Jadual Format workbook. Its existing static VBA mapping was inspected without executing macros: Perihal uses RecordList G (Brand), S/N is separate, Jadual 6 uses the final registration, and Jadual 7 shows old and final registration. Hidden columns, Perakuan No., quantity and repair-description columns are not added. The supplied statutory headings, visible column order/width ratios, A4 landscape margins, and centered wrapping are retained. Printed Jadual 6 and Jadual 7 PDFs add a thin black table grid around column headings and each record, repeated on every page. Liberation Sans provides Arial-compatible metrics, with the existing CJK font for names requiring it; licenses are included. Printing is read-only and regenerates from saved snapshots, so later live-product edits cannot rewrite historical report values.
 
-## Reconnecting devices (2026.12.10.1)
+## Reconnecting devices (2026.12.10.2)
 
 Connection loss pauses shared-device writes and shows a persistent Reconnect button. Reconnecting replaces local scanned/queue lists and drafts with the server group snapshot. Joining an existing group never uploads the joining browser’s old lists. Only the creator of a new group seeds its initial list. Offline outbox operations are discarded, including older-version outboxes; interrupted edits must be checked and entered again after reconnecting. Explicitly unpaired devices must scan a fresh host group QR.
 
-## Selected Jadual reports and desktop recovery (2026.12.10.1)
+## Selected Jadual reports and desktop recovery (2026.12.10.2)
 
 Select Complete Record rows across searches or pages, then print Jadual 6 or 7. Clearing the search or dates keeps the selection; Clear selection resets it. Counts and PDFs use the explicit saved-record IDs, including checked rows hidden by the current search. Missing/moved selected rows block printing rather than silently dropping entries. At most 2,000 records per selection. Phone connection loss requires Reconnect; computers automatically retry with a fresh server snapshot. Explicitly revoked memberships still need a fresh group QR on any device.
 
 Jadual selection controls show selected/total counts, for example 46/48. Select all matching records and the table header checkbox operate across all result pages. Search can narrow results for deselection without clearing checked rows hidden by the search. The denominator uses the date-filter scope plus any checked records outside that scope.
 
-## Desktop automatic recovery — 2026.12.10.1
+## Desktop automatic recovery — 2026.12.10.2
 
 This release is based on 2026.11.25.5. Phones require explicit Reconnect after connection loss. Computers restore the shared workspace automatically using an independent retry timer that survives focus and visibility polling. If a computer no longer belongs to a device group, it continues local operations without a stale phone reconnect flag; revoked devices are not silently re-paired. No later offline-package features are included in this release branch.
 
 Existing and newly entered fee amounts display with two decimal places, for example 59 → 59.00 and 59.5 → 59.50; blank amounts stay blank. Blur or submit normalizes manually entered fees without number steppers. Add Product includes one clear button on its customer-name search field; clearing cancels pending matches and preserves the other product fields.
 
-## Selected Complete Record List PDF — 2026.12.10.1
+## Selected Complete Record List PDF — 2026.12.10.2
 
 Complete Record has one List PDF button beside Export Excel. The per-row List PDF action is removed; the existing form PDF/Edit/Delete actions are retained. Check completed rows across searches/pages, then click List PDF to create one combined list containing exactly those saved occurrences. The button shows the selected count. Sorting follows the current Complete Record column sort. Saved customer details, registration numbers, stickers and fees are read from historical snapshots, with separate entries when the same product was completed in different batches. Printing makes no database changes. Missing/moved selected records block generation rather than silently changing the selection. For mixed stamping dates the title gives the selected date range instead of presenting one date for every row.
 
-## Multiple new products for one customer — 2026.12.10.1
+## Multiple new products for one customer — 2026.12.10.2
 
 Open Add Product and choose **Add multiple products** before searching/selecting the customer. In batch mode a matching product row loads customer details only, preserving the product rows being entered. Customer name, address, telephone and Kawasan are shared; each of up to 50 product rows has its own Type, Brand, Model, kg/capacity, S/N, registration, fee, Baru/Lama and Shop/Out. Copy duplicates that row’s common values but clears S/N and registration. Copies to add / Copy last row can create multiple copies in one action; Add row starts an empty product row.
 
 Save all creates independent products/QR UUIDs and lists them in Products & Scan. Save all & Add to Print also queues the saved products; connected devices receive the batch. Unpaired phones must connect before using the queue action, but can save products normally. The existing single-product Save/Show Latest QR and Edit workflows are retained. Product-specific supplementary form fields can still be reviewed in the normal product/queue editor.
 
 The batch endpoint runs one transaction: validation/duplicate-serial errors identify the row and roll back all rows, including a newly created customer. The same request ID can be retried after a lost response without creating another batch; altered data cannot reuse that ID. Customer edits in this form affect only the new batch, using the existing product-only customer resolution rules; editing all existing products remains a separate action. The employee/customer version is checked before saving. Fees are saved with two decimal places, and each new product receives its own current save date. Clearing all business records also clears batch receipts.
+
+## Pending registration synchronization — 2026.12.10.2
+
+Phone queue cards show Old Reg No. and New Reg No. separately. Queued products in the phone scanned list also show the pending new number. Edit queue details opens the same pending-registration editor used on desktop. Synced server queue values replace stale cached overrides when there is no local save in progress; unchanged open editor fields refresh without generating another save. Active typing, newer versions and historical-record editors remain protected. Editing/clearing the number works in both directions, including after reconnecting. This does not promote a pending number into the product’s final registration or change its Last Saved Date; promotion still happens only on Complete.
