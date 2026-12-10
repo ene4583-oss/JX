@@ -37,7 +37,7 @@ function harden(app, config) {
 }
 function staticFiles(app) {
   app.get(['/', '/index.html'], (req, res) => res.sendFile(path.join(frontend, 'index.html')));
-  for (const file of ['app.js', 'app.css','workflow.js','templates.js','qr-image.js','qr-worker.js','queue-sync.js','tiff-worker.js','atn-options.js','form-fields.js','customer-entry.js','group-sync.js','record-editor.js','mobile-scan.js','queue-editing.js','escpos.js','bluetooth-print.js','table-sort.js','queue-transfer.js','jadual.js','batch-products.js','field-presets.js']) app.get('/' + file, (req, res) => res.sendFile(path.join(frontend, file)));
+  for (const file of ['app.js', 'app.css','workflow.js','templates.js','qr-image.js','qr-worker.js','queue-sync.js','tiff-worker.js','atn-options.js','form-fields.js','customer-entry.js','group-sync.js','record-editor.js','mobile-scan.js','queue-editing.js','escpos.js','bluetooth-print.js','table-sort.js','queue-transfer.js','jadual.js','batch-products.js','field-presets.js','preset-settings.js']) app.get('/' + file, (req, res) => res.sendFile(path.join(frontend, file)));
   for(const resource of ['cmaps','standard_fonts','wasm'])app.use('/vendor/pdfjs/'+resource,express.static(path.join(__dirname,'../node_modules/pdfjs-dist',resource),{dotfiles:'deny'}));
   app.use('/vendor/pdfjs',express.static(path.join(__dirname,'../node_modules/pdfjs-dist/build'),{dotfiles:'deny'}));
   app.get('/vendor/heic-worker.js',(req,res)=>{res.set('Content-Security-Policy',"default-src 'none'; script-src 'self' 'unsafe-eval'; connect-src 'none'");res.sendFile(path.join(frontend,'vendor/heic-worker.js'));});
@@ -64,7 +64,7 @@ async function apiApp(pool, config) {
     }
     next();
   }));
-  app.get('/api/auth', (req, res) => res.json({ version:'2026.12.10.5', authenticated: !!req.user, csrf: req.session.csrf, ...(req.user ? { user: req.user,login_expires_at:req.session.loginExpiresAt?new Date(req.session.loginExpiresAt).toISOString():null } : {}) }));
+  app.get('/api/auth', (req, res) => res.json({ version:'2026.12.10.6', authenticated: !!req.user, csrf: req.session.csrf, ...(req.user ? { user: req.user,login_expires_at:req.session.loginExpiresAt?new Date(req.session.loginExpiresAt).toISOString():null } : {}) }));
   app.use('/api', (req, res, next) => {
     if (!['GET', 'HEAD', 'OPTIONS'].includes(req.method)) {
       const origin = req.get('origin');
@@ -98,6 +98,7 @@ async function apiApp(pool, config) {
   const fileResponse = (res, bytes, name) => res.type('pdf').set('Content-Disposition', `inline; filename="${name}"`).set('Cache-Control', 'no-store').send(bytes);
   route('get', '/api/network',()=>({phone_url:service.publicUrl,addresses:network.lanUrls(config.port),local_only:new URL(service.publicUrl).hostname==='localhost',outstation_ready:service.publicUrl.startsWith('https://')}));
   route('get','/api/areas',async(s,r)=>{const q=text(r.query,'q',150);return (await s.q("SELECT DISTINCT TRIM(c.area) AS area FROM app_customers c WHERE TRIM(c.area)<>'' AND NOT EXISTS(SELECT 1 FROM app_deleted_customers d WHERE d.customer_id=c.id) AND LOWER(c.area) LIKE LOWER(?) ORDER BY area LIMIT 50",['%'+q+'%'])).map(row=>row.area);});
+  route('get','/api/presets',s=>require('./field-presets').read(s));
   route('get', '/api/formats', () => ({ companies: formats.companies, types: formats.types, details: formats.details, form_fields:formats.formFields, form_options:formats.formOptions }));
   route('get', '/api/customers', (s, r) => s.customers(String(r.query.q || '')));
   route('get','/api/customers/deleted',(s,r)=>s.deletedCustomers(String(r.query.q||''),r.user));
@@ -158,6 +159,7 @@ async function apiApp(pool, config) {
   app.get('/api/templates/:company/:type',asyncCall(async(req,res)=>fileResponse(res,await require('./form-templates').background(service,req.params.company,req.params.type),'template.pdf')));
   const admin = (req, res, next) => { check(req.user.role === 'ADMIN', 'Administrator access is required.', 403); next(); };
   app.use(['/api/admin', '/api/import'], admin);
+  route('put','/api/admin/presets',(s,r)=>require('./field-presets').save(s,r.body),true);
   route('post','/api/admin/records/clear',(s,r)=>require('./reset-records').clear(s,r.body,r.user.id),true);
   app.put('/api/admin/network',asyncCall(async(req,res)=>{const next=configModule.validate({...config,publicUrl:text(req.body,'public_url',300)});check(next.publicUrl.startsWith('https://'),'Remote access URL must use HTTPS.');await service.q("INSERT INTO app_settings(setting_key,setting_value) VALUES('public_url',?) ON DUPLICATE KEY UPDATE setting_value=VALUES(setting_value)",[next.publicUrl]);config.publicUrl=next.publicUrl;service.publicUrl=next.publicUrl;res.json({success:true,phone_url:service.publicUrl});}));
   const logoUpload=multer({storage:multer.memoryStorage(),limits:{fileSize:2*1024*1024,files:1}}).single('file');

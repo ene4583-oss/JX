@@ -204,3 +204,9 @@ CREATE TABLE IF NOT EXISTS app_product_batches (
  input_hash CHAR(64) NOT NULL, product_ids JSON NOT NULL,
  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
 ) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS app_field_presets (
+ id TINYINT NOT NULL PRIMARY KEY,
+ revision INT NOT NULL DEFAULT 1,
+ catalog JSON NOT NULL
+) ENGINE=InnoDB;

@@ -14,6 +14,7 @@ function options(config, withDatabase = true) {
 async function initialize(pool) {
   const schema = await fs.readFile(path.join(__dirname, '../sql/schema.sql'), 'utf8');
   for (const statement of schema.split(';').map(value => value.trim()).filter(Boolean)) await pool.query(statement);
+  await pool.query('INSERT IGNORE INTO app_field_presets(id,revision,catalog) VALUES(1,1,?)',[JSON.stringify(require('../../frontend/field-presets').catalog)]);
 }
 async function importUsers(pool, config) {
   const [tables] = await pool.query("SELECT COUNT(*) AS count FROM information_schema.tables WHERE table_schema=DATABASE() AND table_name='admins'");

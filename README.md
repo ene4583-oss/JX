@@ -498,3 +498,7 @@ Presets transcribed from the supplied photo (crossed-out 1000KG is excluded):
 All fee, capacity and Senggatan presets are ordered numerically ascending in 2026.12.10.5, including filtered suggestions. Manual input remains available.
 
 Batch Baru/Lama and Shop/Out use per-row radio buttons in 2026.12.10.5. Every row has a unique radio group name; copying retains the selected values without changing other rows. Defaults remain Baru and O.
+
+## Manage dropdown choices — 2026.12.10.6
+
+Management → Website Settings → Dropdown options lets administrators add, edit or delete Brand, Model, Penentusahan fee, kg and Senggatan choices. Product fields still accept custom text. Choices are stored in MySQL and shared between devices; a focused dropdown refreshes its catalog (up to 15 seconds between refreshes). Fee/kg/Senggatan choices sort numerically; brands/models sort naturally when edited. Removing or renaming a choice never rewrites existing products or completed records. Empty categories stay empty after restarting. Concurrent settings changes are revision checked, so one administrator cannot silently overwrite another administrator's changes. Business-record clearing preserves these settings. Existing installations create and seed the new catalog once on startup.
