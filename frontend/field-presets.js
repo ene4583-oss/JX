@@ -1,6 +1,6 @@
 (function(root,factory){if(typeof module==='object'&&module.exports)module.exports=factory(root);else root.FieldPresets=factory(root);})(typeof window==='undefined'?globalThis:window,function(root){
  'use strict';
- const catalog=Object.freeze({fee:Object.freeze(['59.00','43.50','29.00','29.50','7.60','15.00','21.60','73.00','44.50','12.00','101.00','115.50','70.60']),capacity:Object.freeze(['500KG','300KG','150KG','100KG','50KG','40KG','30KG','25KG','20KG','15KG','10KG','6KG','5KG','3KG','2KG','1KG']),interval:Object.freeze(['500G','200G','100G','50G','20G','10G','5G','1G'])});
+ const catalog=Object.freeze({fee:Object.freeze(["7.60","12.00","15.00","21.60","29.00","29.50","43.50","44.50","59.00","70.60","73.00","101.00","115.50"]),capacity:Object.freeze(["1KG","2KG","3KG","5KG","6KG","10KG","15KG","20KG","25KG","30KG","40KG","50KG","100KG","150KG","300KG","500KG"]),interval:Object.freeze(["1G","5G","10G","20G","50G","100G","200G","500G"])});
  const normalize=value=>String(value??'').replace(/\s+/g,'').toUpperCase();
  function matches(kind,term){const value=normalize(term);return (catalog[kind]||[]).filter(option=>normalize(option).includes(value));}
  const doc=root.document;if(!doc)return {catalog,matches};
