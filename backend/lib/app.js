@@ -25,7 +25,7 @@ function errorHandler(error, req, res, next) {
   if (res.headersSent) return next(error);
   let status = error.status || 500, message = error.message;
   if (error.code === 'ER_DUP_ENTRY') { status = 409; message = 'This record already exists. Search for it and edit it.'; }
-  else if (error instanceof multer.MulterError) { status = 400; message = req.path.startsWith('/api/admin/offline/')?'Choose a JX data package up to 30MB.':req.path==='/api/admin/logo'?'Choose a PNG or JPG logo up to 2MB.':req.path.endsWith('/background')?'Choose one PDF background up to 20MB.':'Invalid upload or file too large. Excel files must be at most 30MB.'; }
+  else if (error instanceof multer.MulterError) { status = 400; message = req.path.startsWith('/api/admin/offline/')?'Choose one valid JX data package.':req.path==='/api/admin/logo'?'Choose a PNG or JPG logo up to 2MB.':req.path.endsWith('/background')?'Choose one PDF background up to 20MB.':'Invalid upload or file too large. Excel files must be at most 30MB.'; }
   else if (status >= 500) { console.error('Operation failed:', error.code || error.name); message = 'The operation failed and changes were not saved. Check the database connection or contact an administrator.'; }
   res.status(status).json({ error: message });
 }
@@ -64,7 +64,7 @@ async function apiApp(pool, config) {
     }
     next();
   }));
-  app.get('/api/auth', (req, res) => res.json({ version:'2026.12.10.12', authenticated: !!req.user, csrf: req.session.csrf, ...(req.user ? { user: req.user,login_expires_at:req.session.loginExpiresAt?new Date(req.session.loginExpiresAt).toISOString():null } : {}) }));
+  app.get('/api/auth', (req, res) => res.json({ version:'2026.12.10.13', authenticated: !!req.user, csrf: req.session.csrf, ...(req.user ? { user: req.user,login_expires_at:req.session.loginExpiresAt?new Date(req.session.loginExpiresAt).toISOString():null } : {}) }));
   app.use('/api', (req, res, next) => {
     if (!['GET', 'HEAD', 'OPTIONS'].includes(req.method)) {
       const origin = req.get('origin');
@@ -160,7 +160,7 @@ async function apiApp(pool, config) {
   const admin = (req, res, next) => { check(req.user.role === 'ADMIN', 'Administrator access is required.', 403); next(); };
   app.use(['/api/admin', '/api/import'], admin);
   app.post('/api/admin/offline/export',asyncCall(async(req,res)=>{const bytes=await service.transaction(s=>require('./offline').snapshot(s,req.body,req.user));res.type('application/gzip').attachment('JX-Data-'+Date.now()+'.jx.gz').send(bytes);}));
-  const offlineUpload=multer({storage:multer.memoryStorage(),limits:{fileSize:30*1024*1024,files:1,fields:4,fieldSize:1024*1024}}).single('file');
+  const offlineUpload=multer({storage:multer.memoryStorage(),limits:{files:1,fields:4,fieldSize:1024*1024}}).single('file');
   app.post('/api/admin/offline/preview',offlineUpload,asyncCall(async(req,res)=>{check(req.file,'Choose a JX data package.');res.json(await service.transaction(s=>require('./offline').preview(s,req.file.buffer)));}));
   app.post('/api/admin/offline/commit',offlineUpload,asyncCall(async(req,res)=>{check(req.file,'Choose a JX data package.');res.json(await service.transaction(s=>require('./offline').commit(s,req.file.buffer,req.body,req.user)));}));
 
