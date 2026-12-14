@@ -16,7 +16,8 @@ class Service {
     catch (error) { await conn.rollback(); throw error; } finally { conn.release(); }
   }
   async createCustomer(input, user, {fillMissingArea=false} = {}) {
-    const name=text(input,'name',255),address=text(input,'address',2000),area=text(input,'area',150),phone=text(input,'phone',80);check(name,'Enter the customer name.');
+    const name=text(input,'name',255),address=text(input,'address',2000),area=require('./areas').canonical(text(input,'area',150)),phone=text(input,'phone',80);check(name,'Enter the customer name.');
+    await require('./areas').remember(this,area);
     const key=require('./customer-key'),identity=key.identity({name,address,area}),legacy=hash(normalized(name)+'\n'+normalized(address)),blank=key.identity({name,address,area:''});
     const existing=await this.q('SELECT * FROM app_customers WHERE identity_hash IN (?,?,?) AND '+key.sql('name')+'=CAST(? AS BINARY) AND '+key.sql('address')+'=CAST(? AS BINARY) AND ('+key.sql('area')+'=CAST(? AS BINARY)'+(fillMissingArea?" OR TRIM(area)=''":'')+') ORDER BY (identity_hash=?) DESC,id LIMIT 1',[identity,legacy,fillMissingArea?blank:identity,normalized(name),normalized(address),normalized(area),identity]);
     if(existing.length){const current=existing[0],deleted=await this.q('SELECT customer_id FROM app_deleted_customers WHERE customer_id=?',[current.id]);check(!deleted.length,'This customer was deleted. An administrator can restore it from Deleted customers.',409);
@@ -38,6 +39,7 @@ class Service {
   }
   async updateCustomer(customerId,input,user,{propagateAddress=true}={}) {
     const next=Object.fromEntries([['name',255],['address',2000],['area',150],['phone',80]].map(([field,max])=>[field,text(input,field,max).toUpperCase()]));check(next.name,'Enter the customer name.');check(Number.isInteger(input.version),'Reload the record.');
+    next.area=require('./areas').canonical(next.area);await require('./areas').remember(this,next.area);
     const before=await this.customer(customerId);check(before.id===customerId,'Customer was merged. Reopen its latest details before saving.',409);const key=require('./customer-key'),fields=['name','address','area'],match=fields.map(field=>key.sql(field)+'=CAST(? AS BINARY)').join(' AND '),active='NOT EXISTS(SELECT 1 FROM app_deleted_customers dc WHERE dc.customer_id=app_customers.id)';
     const rows=await this.q('SELECT * FROM app_customers WHERE '+(propagateAddress?match:'id=?')+' AND '+active+' ORDER BY id FOR UPDATE',propagateAddress?fields.map(field=>normalized(before[field])):[customerId]);const source=rows.find(row=>row.id===customerId);check(source&&source.version===input.version,'This customer changed. Reload it and try again.',409);
     const canonical=key.identity(next),matches=await this.q('SELECT * FROM app_customers WHERE '+match+' AND '+active+' ORDER BY (identity_hash=?) DESC,id FOR UPDATE',[...fields.map(field=>normalized(next[field])),canonical]);let target=matches[0]||source;
