@@ -11,11 +11,11 @@ function entry(job,product,index){const d=product.details||{},kind=category(d.co
  return {row,issues};
 }
 async function load(service,filters={}){
- let chosen=null;let {where,args}=workflow.filters(filters);if(Object.hasOwn(filters,'selection')){check(Array.isArray(filters.selection)&&filters.selection.length<=2000,'Select up to 2,000 Complete Records.');check(filters.selection.every(k=>typeof k==='string'&&/^[0-9a-f-]{36}:[0-9a-f-]{36}$/i.test(k)),'Invalid completed record selection.');chosen=new Set(filters.selection);const jobs=[...new Set([...chosen].map(k=>k.split(':')[0]))];where=jobs.length?' WHERE id IN ('+jobs.map(()=>'?').join(',')+')':' WHERE 1=0';args=jobs;}const count=await service.one("SELECT COALESCE(SUM(JSON_LENGTH(JSON_EXTRACT(snapshot,'$.products'))),0) AS n FROM app_jobs"+where,args);check(Number(count.n)<=20000,'More than 20,000 completed entries. Narrow the date range for Jadual printing.');
+ let chosen=null;let {where,args}=workflow.filters(filters);if(Object.hasOwn(filters,'selection')){check(Array.isArray(filters.selection),'Select completed records.');check(filters.selection.every(k=>typeof k==='string'&&/^[0-9a-f-]{36}:[0-9a-f-]{36}$/i.test(k)),'Invalid completed record selection.');chosen=new Set(filters.selection);const jobs=[...new Set([...chosen].map(k=>k.split(':')[0]))];where=jobs.length?' WHERE id IN ('+jobs.map(()=>'?').join(',')+')':' WHERE 1=0';args=jobs;}const count=await service.one("SELECT COALESCE(SUM(JSON_LENGTH(JSON_EXTRACT(snapshot,'$.products'))),0) AS n FROM app_jobs"+where,args);
  const jobs=await service.q('SELECT id,created_by,stamping_date,snapshot FROM app_jobs'+where+' ORDER BY stamping_date ASC,created_at ASC,id ASC',args),groups={'6':[],'7':[]},problems=[],problemCounts={'6':0,'7':0},unknown=[],seen=new Set();let total=0;
  for(const job of jobs){const snapshot=decode(job.snapshot);check(Array.isArray(snapshot.products),'Invalid saved form. Review Complete Record.');for(const [index,p]of snapshot.products.entries()){
    if(chosen?!chosen.has(job.id+':'+p.id):filters.q&&!workflow.matchesRecord(p,filters.q))continue;
-   total++;check(total<=20000,'More than 20,000 completed entries. Narrow the date range for Jadual printing.');const {row,issues}=entry(job,p,index),key=job.id+':'+p.id;
+   total++;const {row,issues}=entry(job,p,index),key=job.id+':'+p.id;
    if(seen.has(key))issues.push('Duplicate product entry in this saved form.');seen.add(key);
    if(String(snapshot.settings?.stamping_date||'')!==String(job.stamping_date))issues.push('Saved form date does not match its Complete Record date.');
    if(row.kind)groups[row.kind].push(row);else unknown.push(row);

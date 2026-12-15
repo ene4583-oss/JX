@@ -17,6 +17,7 @@ const network = require('./network');
 const imports = require('./import');
 const importLimits = require('./import-limits');
 const SHORT_SESSION_MS=12*60*60*1000, REMEMBER_SESSION_MS=30*24*60*60*1000;
+const printJsonPaths=['/api/jobs/preview','/api/jobs/list-preview','/api/qr/labels.pdf','/api/records/list.pdf','/api/jadual'];
 const frontend = path.join(__dirname, '../../frontend');
 const asyncCall = fn => (req, res, next) => Promise.resolve(fn(req, res, next)).catch(next);
 const saveSession = req => new Promise((resolve, reject) => req.session.save(error => error ? reject(error) : resolve()));
@@ -33,7 +34,7 @@ function harden(app, config) {
   app.disable('x-powered-by'); if (config.trustProxy) app.set('trust proxy', config.trustProxy);
   app.use(helmet({ contentSecurityPolicy: { directives: { defaultSrc: ["'self'"], scriptSrc: ["'self'"], styleSrc: ["'self'", "'unsafe-inline'"], imgSrc: ["'self'", 'data:', 'blob:'], fontSrc:["'self'",'data:','blob:'], connectSrc: ["'self'"], workerSrc:["'self'"], mediaSrc: ["'self'", 'blob:'], frameSrc: ["'self'", 'blob:'], objectSrc: ["'none'"], baseUri: ["'none'"], frameAncestors: ["'self'"], upgradeInsecureRequests: config.secureCookie ? [] : null } }, hsts: config.secureCookie ? undefined : false, crossOriginEmbedderPolicy: false }));
   app.use('/api', (req, res, next) => { res.set('Cache-Control', 'no-store'); next(); });
-  app.use(express.json({ limit: '1mb' })); app.use(express.urlencoded({ extended: false, limit: '20kb' }));
+  const json=express.json({limit:'1mb'});app.use((req,res,next)=>printJsonPaths.some(path=>req.path===path||req.path.startsWith(path+'/'))?next():json(req,res,next)); app.use(express.urlencoded({ extended: false, limit: '20kb' }));
 }
 function staticFiles(app) {
   app.get(['/', '/index.html'], (req, res) => res.sendFile(path.join(frontend, 'index.html')));
@@ -64,7 +65,7 @@ async function apiApp(pool, config) {
     }
     next();
   }));
-  app.get('/api/auth', (req, res) => res.json({ version:'2026.12.14.3', authenticated: !!req.user, csrf: req.session.csrf, ...(req.user ? { user: req.user,login_expires_at:req.session.loginExpiresAt?new Date(req.session.loginExpiresAt).toISOString():null } : {}) }));
+  app.get('/api/auth', (req, res) => res.json({ version:'2026.12.14.4', authenticated: !!req.user, csrf: req.session.csrf, ...(req.user ? { user: req.user,login_expires_at:req.session.loginExpiresAt?new Date(req.session.loginExpiresAt).toISOString():null } : {}) }));
   app.use('/api', (req, res, next) => {
     if (!['GET', 'HEAD', 'OPTIONS'].includes(req.method)) {
       const origin = req.get('origin');
@@ -93,6 +94,7 @@ async function apiApp(pool, config) {
   }));
   app.get('/api/branding/logo',asyncCall(async(req,res)=>{const rows=await service.q('SELECT mime,image FROM app_branding WHERE id=1');if(!rows.length)return res.sendStatus(404);res.set('Cache-Control','no-cache').type(rows[0].mime).send(rows[0].image);}));
   app.use('/api', (req, res, next) => { check(req.user, 'Please sign in first.', 401); next(); });
+  app.use(printJsonPaths,express.json({limit:require('node:buffer').constants.MAX_STRING_LENGTH}));
   app.post('/api/logout', asyncCall(async (req, res) => { await new Promise((resolve, reject) => req.session.destroy(error => error ? reject(error) : resolve())); res.clearCookie('jx.sid', { httpOnly: true, secure: !!config.secureCookie, sameSite: 'lax' }); res.json({ success: true }); }));
   const route = (method, url, fn, transaction = false) => app[method](url, asyncCall(async (req, res) => res.json(await (transaction ? service.transaction(s => fn(s, req)) : fn(service, req)))));
   const fileResponse = (res, bytes, name) => res.type('pdf').set('Content-Disposition', `inline; filename="${name}"`).set('Cache-Control', 'no-store').send(bytes);

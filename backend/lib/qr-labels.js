@@ -5,7 +5,6 @@ const { PDFDocument, rgb } = require('pdf-lib');
 const fontkit = require('@pdf-lib/fontkit');
 const QRCode = require('qrcode');
 const { check } = require('./util');
-const MAX_LABELS = 500;
 function lines(font, value, size, width, maxLines) {
   const result=[];let line='';
   for(const char of String(value||'—').replace(/\s+/g,' ')){
@@ -17,7 +16,7 @@ function lines(font, value, size, width, maxLines) {
   return result;
 }
 async function generate(products,publicUrl){
-  check(products.length>0&&products.length<=MAX_LABELS,`Select 1–${MAX_LABELS} products for QR labels.`);
+  check(products.length>0,'Select 1 or more products for QR labels.');
   const doc=await PDFDocument.create();doc.registerFontkit(fontkit);
   const font=await doc.embedFont(await fs.readFile(path.join(__dirname,'../assets/fonts/FormSans-Regular.ttf')));
   doc.setTitle('JX Product QR Labels');doc.setCreator('Jian Xu');
@@ -37,4 +36,4 @@ async function generate(products,publicUrl){
   }
   return Buffer.from(await doc.save());
 }
-module.exports={generate,MAX_LABELS};
+module.exports={generate};

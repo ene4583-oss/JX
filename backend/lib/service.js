@@ -92,20 +92,8 @@ class Service {
     const rows = await this.q(productSql + filter + ' ORDER BY '+order+' LIMIT 30 OFFSET ?', [...args, page * 30]);
     return { total: Number(count.count), page, items: rows.map(row => this.hydrate(row)) };
   }
-  async qrProducts(q){
-    const {filter,args}=this.productSearch(q),max=require('./qr-labels').MAX_LABELS;
-    const rows=await this.q(productSql+filter+' ORDER BY p.updated_at DESC,p.id LIMIT '+(max+1),args);
-    check(rows.length<=max,'More than '+max+' matching products. Refine the search, or select individual pages.');
-    return rows.map(row=>this.hydrate(row));
-  }
-  async qrLabels(input){
-    const ids=input?.product_ids,max=require('./qr-labels').MAX_LABELS;
-    check(Array.isArray(ids)&&ids.length>0&&ids.length<=max,'Select 1–'+max+' products for QR labels.');
-    check(ids.every(value=>typeof value==='string'&&/^[0-9a-f-]{36}$/i.test(value))&&new Set(ids).size===ids.length,'Invalid or duplicate product IDs.');
-    const rows=await this.q(productSql+' WHERE p.id IN ('+ids.map(()=>'?').join(',')+')',ids),byId=new Map(rows.map(row=>[row.id,this.hydrate(row)]));
-    check(rows.length===ids.length,'Some selected products no longer exist. Refresh the QR selection.',404);
-    return require('./qr-labels').generate(ids.map(id=>byId.get(id)),this.publicUrl);
-  }
+  async qrProducts(q){const {filter,args}=this.productSearch(q);return (await this.q(productSql+filter+' ORDER BY p.updated_at DESC,p.id',args)).map(row=>this.hydrate(row));}
+  async qrLabels(input){const ids=input?.product_ids;check(Array.isArray(ids)&&ids.length>0,'Select at least 1 product for QR labels.');check(ids.every(value=>typeof value==='string'&&/^[0-9a-f-]{36}$/i.test(value))&&new Set(ids).size===ids.length,'Invalid or duplicate product IDs.');const rows=await this.productsByIds(ids),byId=new Map(rows.map(row=>[row.id,row]));check(rows.length===ids.length,'Some selected products no longer exist. Refresh the QR selection.',404);return require('./qr-labels').generate(ids.map(id=>byId.get(id)),this.publicUrl);}
   async saveProduct(existing, input, user, {preserveSavedDate=false} = {}) {
     check(input&&typeof input==='object'&&!Array.isArray(input),'Invalid product details.');
     const upper=keys=>Object.fromEntries(keys.map(k=>[k,text(input,k,150).toUpperCase()]));input={...input,...upper(['brand','model','serial_no'])};if(input.customer){check(typeof input.customer==='object'&&!Array.isArray(input.customer),'Invalid customer details.');const c=input.customer;input.customer=Object.fromEntries([['name',255],['address',2000],['phone',80],['area',150]].map(([k,max])=>[k,text(c,k,max).toUpperCase()]));}
@@ -192,16 +180,16 @@ class Service {
   async endPair(sessionId, user) { await this.ownedPair(sessionId, user); await this.q('DELETE FROM app_scan_sessions WHERE id=?', [sessionId]); await this.audit(user, 'pair.end', sessionId); return { success: true }; }
   async snapshot(input, listPreview = false) {
     const ids = input.product_ids;
-    check(Array.isArray(ids) && ids.length > 0 && ids.length <= 50 && ids.every(value => typeof value === 'string') && new Set(ids).size === ids.length, 'Select 1–50 different products per print.');
+    check(Array.isArray(ids) && ids.length > 0 && ids.every(value => typeof value === 'string') && new Set(ids).size === ids.length, 'Select at least 1 different product to print.');
     check(formats.companies.includes(input.company), 'Choose DE or MCM before printing.');
     const settings = Object.fromEntries(['stamping_date', 'bill_no', 'branch', 'stamping_fee', 'total_price'].map(key => [key, text(input, key, 150)]));
     date(settings.stamping_date);settings.title=text(input,'title',200);
     settings.list_entries = {};
     check(input.product_overrides == null || typeof input.product_overrides === 'object' && !Array.isArray(input.product_overrides), 'Invalid form details.');
     check(input.list_entries == null || typeof input.list_entries === 'object' && !Array.isArray(input.list_entries), 'Invalid list data.');
-    const products = [];
+    const products = [],loaded=new Map((await this.productsByIds(ids)).map(product=>[product.id,product]));check(loaded.size===ids.length,'A selected product no longer exists. Refresh and select again.',404);
     for (const productId of ids) {
-      const p = await this.product(productId),currentRegistration=p.details.new_reg||p.details.old_reg||'';
+      const p = loaded.get(productId),currentRegistration=p.details.new_reg||p.details.old_reg||'';
       const override = input.product_overrides?.[productId];
       if (override) {
         for (const key of ['name','address','area','phone','brand','model','serial_no','product_type']) if(Object.hasOwn(override,key))p[key]=text(override,key,key==='address'?2000:255);
