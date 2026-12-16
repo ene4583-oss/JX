@@ -226,3 +226,13 @@ CREATE TABLE IF NOT EXISTS app_offline_backups (
  entity_id VARCHAR(36) NOT NULL, payload LONGBLOB NOT NULL,
  imported_by VARCHAR(36) NOT NULL, created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
 ) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS app_template_labels (
+ company VARCHAR(3) NOT NULL, product_type VARCHAR(12) NOT NULL,
+ display_name VARCHAR(150) NOT NULL, enabled TINYINT NOT NULL DEFAULT 1,
+ PRIMARY KEY(company,product_type)
+) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+CREATE TABLE IF NOT EXISTS app_template_companies (
+ company VARCHAR(3) PRIMARY KEY, display_name VARCHAR(150) NOT NULL,
+ enabled TINYINT NOT NULL DEFAULT 1, version INT NOT NULL DEFAULT 0
+) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;

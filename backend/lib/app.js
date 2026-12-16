@@ -65,7 +65,7 @@ async function apiApp(pool, config) {
     }
     next();
   }));
-  app.get('/api/auth', (req, res) => res.json({ version:'2026.12.14.4', authenticated: !!req.user, csrf: req.session.csrf, ...(req.user ? { user: req.user,login_expires_at:req.session.loginExpiresAt?new Date(req.session.loginExpiresAt).toISOString():null } : {}) }));
+  app.get('/api/auth', (req, res) => res.json({ version:'2026.12.14.5', authenticated: !!req.user, csrf: req.session.csrf, ...(req.user ? { user: req.user,login_expires_at:req.session.loginExpiresAt?new Date(req.session.loginExpiresAt).toISOString():null } : {}) }));
   app.use('/api', (req, res, next) => {
     if (!['GET', 'HEAD', 'OPTIONS'].includes(req.method)) {
       const origin = req.get('origin');
@@ -101,7 +101,7 @@ async function apiApp(pool, config) {
   route('get', '/api/network',()=>({phone_url:service.publicUrl,addresses:network.lanUrls(config.port),local_only:new URL(service.publicUrl).hostname==='localhost',outstation_ready:service.publicUrl.startsWith('https://')}));
   route('get','/api/areas',async(s,r)=>{const q=text(r.query,'q',150).toUpperCase();const rows=await s.q('SELECT DISTINCT c.area,(d.customer_id IS NULL) AS active FROM app_customers c LEFT JOIN app_deleted_customers d ON d.customer_id=c.id'),normalize=require('./util').normalized,active=new Set(rows.filter(row=>row.active).map(row=>normalize(row.area))),blocked=new Set(rows.filter(row=>!row.active&&!active.has(normalize(row.area))).map(row=>normalize(row.area)));return (await require('./field-presets').read(s)).catalog.area.filter(value=>value.toUpperCase().includes(q)&&!blocked.has(require('./util').normalized(value))).slice(0,50);});
   route('get','/api/presets',s=>require('./field-presets').read(s));
-  route('get', '/api/formats', () => ({ companies: formats.companies, types: formats.types, details: formats.details, form_fields:formats.formFields, form_options:formats.formOptions }));
+  route('get', '/api/formats', async s => ({ companies: formats.companies, types: formats.types, details: formats.details, form_fields:formats.formFields, form_options:formats.formOptions,...await require('./form-templates').catalog(s) }));
   route('get', '/api/customers', (s, r) => s.customers(String(r.query.q || '')));
   route('get','/api/customers/deleted',(s,r)=>s.deletedCustomers(String(r.query.q||''),r.user));
   route('get','/api/customers/:id/deletion-info',(s,r)=>s.customerDeletionInfo(r.params.id,r.user));
@@ -173,6 +173,8 @@ async function apiApp(pool, config) {
 
   app.post('/api/admin/logo',logoUpload,asyncCall(async(req,res)=>{const bytes=req.file?.buffer;check(bytes,'Choose a PNG or JPG image.');const png=bytes.subarray(0,8).equals(Buffer.from([137,80,78,71,13,10,26,10])),jpg=bytes[0]===255&&bytes[1]===216&&bytes[2]===255;check(png||jpg,'Logo must be a PNG or JPG image.');await service.q('INSERT INTO app_branding(id,mime,image) VALUES(1,?,?) ON DUPLICATE KEY UPDATE mime=VALUES(mime),image=VALUES(image)',[png?'image/png':'image/jpeg',bytes]);res.json({success:true});}));
   const formTemplates=require('./form-templates');
+  route('put','/api/admin/template-companies/:company',(s,r)=>formTemplates.manageCompany(s,r.params.company,r.body,r.user),true);
+  route('put','/api/admin/templates/:company/:type/info',(s,r)=>formTemplates.manage(s,r.params.company,r.params.type,r.body,r.user),true);
   route('get','/api/admin/templates/:company/:type',(s,r)=>formTemplates.meta(s,r.params.company,r.params.type));
   route('put','/api/admin/templates/:company/:type',(s,r)=>formTemplates.save(s,r.params.company,r.params.type,r.body,r.user),true);
   app.post('/api/admin/templates/:company/:type/preview',asyncCall(async(req,res)=>{const row=await formTemplates.get(service,req.params.company,req.params.type),meta=await formTemplates.meta(service,req.params.company,req.params.type);const layout=formTemplates.validateLayout(req.body.layout,meta.width,meta.height);const snap={settings:{stamping_date:'2026-11-05'},products:[{id:'sample',company:req.params.company,product_type:req.params.type,name:'SAMPLE CUSTOMER',address:'12 SAMPLE ROAD',area:'RAUB',phone:'0123456789',brand:'SAMPLE BRAND',model:'MODEL 123',serial_no:'SN00123',details:{new_reg:'CRA012345',capacity:'30 KG',manufacturer:'SAMPLE MAKER',condition:'Baru',usage:'Perdagangan'}}]};fileResponse(res,await pdf.generate(snap,{[req.params.company+'/'+req.params.type]:{...row,layout}}),'template-preview.pdf');}));

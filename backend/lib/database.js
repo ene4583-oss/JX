@@ -14,6 +14,7 @@ function options(config, withDatabase = true) {
 async function initialize(pool) {
   const schema = await fs.readFile(path.join(__dirname, '../sql/schema.sql'), 'utf8');
   for (const statement of schema.split(';').map(value => value.trim()).filter(Boolean)) await pool.query(statement);
+  for(const company of require('./formats').companies){await pool.query('INSERT IGNORE INTO app_template_companies(company,display_name) VALUES (?,?)',[company,company]);for(const type of require('./formats').types)await pool.query('INSERT IGNORE INTO app_template_labels(company,product_type,display_name) VALUES (?,?,?)',[company,type,company+' '+type]);}
   await pool.query('INSERT IGNORE INTO app_field_presets(id,revision,catalog) VALUES(1,1,?)',[JSON.stringify(require('../../frontend/field-presets').catalog)]);
 }
 async function importUsers(pool, config) {

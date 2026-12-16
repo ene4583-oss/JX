@@ -187,7 +187,7 @@ class Service {
     settings.list_entries = {};
     check(input.product_overrides == null || typeof input.product_overrides === 'object' && !Array.isArray(input.product_overrides), 'Invalid form details.');
     check(input.list_entries == null || typeof input.list_entries === 'object' && !Array.isArray(input.list_entries), 'Invalid list data.');
-    const products = [],loaded=new Map((await this.productsByIds(ids)).map(product=>[product.id,product]));check(loaded.size===ids.length,'A selected product no longer exists. Refresh and select again.',404);
+    const checkedTemplates=new Set(),products = [],loaded=new Map((await this.productsByIds(ids)).map(product=>[product.id,product]));check(loaded.size===ids.length,'A selected product no longer exists. Refresh and select again.',404);
     for (const productId of ids) {
       const p = loaded.get(productId),currentRegistration=p.details.new_reg||p.details.old_reg||'';
       const override = input.product_overrides?.[productId];
@@ -199,6 +199,7 @@ class Service {
       p.details.shop_out=require('./product-fields').shopOut(p.details.shop_out);
       if(input.workflow_mode||listPreview){p.details.new_reg=override?.details?.new_reg??p.queue_new_reg??'';p.details.old_reg=currentRegistration;p.details.last_reg=currentRegistration;if(!listPreview)p.details.new_reg=p.details.new_reg||currentRegistration;}
       check(p.brand.trim(), 'Enter the product brand first.'); check(formats.types.includes(p.product_type), 'Confirm the product type before printing.');
+      if(!listPreview&&!checkedTemplates.has(p.product_type)){await require('./form-templates').assertActive(this,input.company,p.product_type);checkedTemplates.add(p.product_type);}
       const entry = input.list_entries?.[productId] || {stamping_fee:p.details.stamping_fee||''};
       const fee = text(entry, 'stamping_fee', 20), sticker = text(entry, 'sticker_no', 80);
       check(!fee || /^(?:0|[1-9]\d{0,6})(?:\.\d{1,2})?$/.test(fee), 'Stamping fee must be non-negative with at most two decimal places.');
