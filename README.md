@@ -52,7 +52,7 @@ The editor renders the actual first page. Choose a field or checkbox, click the 
 
 ## Excel import
 
-Only unencrypted `.xlsx` files are supported: **30MB and 50,000 data rows** per file, plus the header. Convert `.xlsb` or `.xls` using Excel's Save As command; renaming the extension does not convert a file.
+Only unencrypted `.xlsx` files are supported: **30MB** per file; no fixed data-row cap is imposed. Convert `.xlsb` or `.xls` using Excel's Save As command; renaming the extension does not convert a file.
 
 The original 2025 workbook headers are retained:
 
@@ -87,7 +87,7 @@ Only unused products known to have been created by imports are removed. Products
 
 Old import batches are indexed automatically the first time this page is opened. Preparing a large older workbook may take time; keep the page open.
 
-The imported/manual master workbook and cumulative saved-form workbook each allow up to 200,000 rows. Product-library exports have a separate 20,000-row limit.
+Fixed application row caps have been removed from imported/manual master workbooks, cumulative saved-form workbooks and product-library exports.
 
 ## Phone testing and remote use
 
@@ -511,7 +511,7 @@ Both computers use their own local MySQL database. Administrators open Managemen
 
 Review every differing record: Keep local / Skip retains the receiving computer's data; Import incoming applies the package's record. New records import by default and can also be skipped. When a new product needs a new customer, import that customer too; otherwise the entire import rolls back. Historical completed forms keep their snapshots and PDFs even if their library products are missing. Same-name/address/Kawasan customers may map to an existing local customer. Products retain UUIDs; a matching physical serial under a different UUID must be resolved manually. This version has no shared departure baseline, so any differing existing record requires review; it never guesses which side is newer. It never propagates missing/deleted records. Reimporting the same package is idempotent and cannot revert later local edits to a previously imported record. A preview is invalidated when its receiving records change. Replaced rows are backed up in `app_offline_backups` within the same transaction.
 
-After import, optionally choose Add imported products / queue to this browser to append the exported working list and queue without replacing the receiver's queue. This is a separate step because browser queues are not database records. Copy packages only to trusted computers: they contain customer information and PDFs without encryption. No fixed MB size limit is imposed on Offline Transfer; available memory and Node.js buffer/string capacity still apply. The 20,000-row limit per category remains. Back up both existing databases before the first test, and check imported dates, registrations, fees and Complete Record selections before submitting government reports. Historical forms whose products no longer exist remain available as saved records; missing library products are not recreated.
+After import, optionally choose Add imported products / queue to this browser to append the exported working list and queue without replacing the receiver's queue. This is a separate step because browser queues are not database records. Copy packages only to trusted computers: they contain customer information and PDFs without encryption. No fixed MB size limit is imposed on Offline Transfer; available memory and Node.js buffer/string capacity still apply. There is no fixed record-count limit per category. Back up both existing databases before the first test, and check imported dates, registrations, fees and Complete Record selections before submitting government reports. Historical forms whose products no longer exist remain available as saved records; missing library products are not recreated.
 
 2026.12.10.9 fixes offline export/import rejecting legacy Excel fee text. Product and queue fee strings (up to 2,000 characters) are carried unchanged, including currency prefixes, whitespace, leading zeros or extra decimal places. Transfer does not reinterpret or round them; ordinary product/queue editing keeps its existing money validation. Government PDF snapshots are unchanged.
 
@@ -550,3 +550,7 @@ Print Queue forms/list previews and Products & Scan → Print Selected no longer
 Form Templates now has Form name / Save form name, and the PDF upload submits that name atomically with the new background. Existing field positions scale to the uploaded page dimensions and remain editable. Company name / Save company name changes its label in selectors. Company/type keys remain stable so product associations and saved history are preserved.
 
 Delete form disables that company/type for new form printing. Delete company disables all its forms for new printing. Deleted choices disappear from the normal manager/Print Queue selectors; Show deleted forms / companies reveals restore controls. A newly uploaded PDF restores its individual form, while a deleted company still requires Restore company. The backend rejects stale metadata writes and printing through disabled forms/companies, even from an older open browser. Completed snapshots and stored PDF bytes remain unchanged. Changes are administrator-only. Existing blank templates remain downloadable for review, and historical record printing continues to use its stored PDF.
+
+## Product-count limits removed — 2026.12.14.6
+
+Complete, Add to Print, Add Multiple Products/copies, device queue delivery, queue backup and offline transfer no longer impose fixed product/record-count caps. Product/record Excel export, Excel row import and Trash listing also no longer impose their old fixed row counts. Pagination and internal database/network chunks remain so every selected row is processed without requiring manual splitting. Numeric/duplicate/version/date validation and transaction rollback are retained. Large Complete and batch payloads use the authenticated large-body parser. Form generation embeds each company/type background once and reuses it for every product page, avoiding repeated background data that previously made large jobs exceed database packet capacity.

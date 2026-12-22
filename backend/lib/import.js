@@ -36,7 +36,7 @@ async function parse(bytes) {
   checkZip(bytes);
   const workbook = new Excel.Workbook();
   try { await workbook.xlsx.load(bytes); } catch { check(false, 'Cannot read the file. Upload an unencrypted .xlsx workbook.'); }
-  const sheet = workbook.worksheets[0]; check(sheet && sheet.rowCount <= limits.maxDataRows+1, 'Import at most 50,000 data rows.');
+  const sheet = workbook.worksheets[0]; check(sheet,'The workbook has no worksheet.');
   const canonical=new Map(headers.map(h=>[headerKey(h),h]));const columns=new Map();sheet.getRow(1).eachCell((cell,index)=>{const key=headerKey(cellValue(cell)),name=canonical.get(key)||aliases[key];if(name){check(!columns.has(name),'Duplicate Excel column: '+name);columns.set(name,index);}});
   check(['Name', 'Address', 'Type', 'Brand', 'S/No'].every(key => columns.has(key)), 'The header must contain Name, Address, Type, Brand and S/No. Use the 2025.xlsx format.');
   const rows = [], unknown = {}; let blank = 0, incomplete = 0;

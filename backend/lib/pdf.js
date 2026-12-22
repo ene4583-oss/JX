@@ -59,13 +59,12 @@ async function generate(snapshot, customTemplates = {}) {
   const font = await output.embedFont(fontBytes, { subset: false });
   const supported = new Set(font.getCharacterSet());
   const sources = { DE: await PDFDocument.load(deBytes), MCM: await PDFDocument.load(mcmBytes) };
-  const pageCounts={};
+  const pageCounts={},backgrounds=new Map();
   for (const product of snapshot.products) {
     check(formats.valid(product.company, product.product_type), 'Product form type needs confirmation.');
-    const custom=customTemplates[`${product.company}/${product.product_type}`];
-    const background=custom?.background?await PDFDocument.load(custom.background):sources[product.company];
-    const indices=custom?.background?background.getPageIndices():[formats.types.indexOf(product.product_type)];
-    pageCounts[product.id]=indices.length;const pages=await output.copyPages(background,indices);for(const item of pages)output.addPage(item);const page=pages[0];
+    const key=`${product.company}/${product.product_type}`,custom=customTemplates[key];
+    if(!backgrounds.has(key)){const background=custom?.background?await PDFDocument.load(custom.background):sources[product.company],indices=custom?.background?background.getPageIndices():[formats.types.indexOf(product.product_type)],originals=indices.map(index=>background.getPage(index));for(const original of originals)if(!original.node.Contents())original.pushOperators();const embedded=await output.embedPages(originals);backgrounds.set(key,{originals,embedded});}
+    const cached=backgrounds.get(key),pages=cached.originals.map((source,index)=>{const page=output.addPage([source.getWidth(),source.getHeight()]);page.setRotation(source.getRotation());page.drawPage(cached.embedded[index]);return page;});pageCounts[product.id]=pages.length;const page=pages[0];
     const d = product.details;
     const values = { ...d, name:product.name,address:product.address,area:'',phone:product.phone, brand: product.brand, model: product.model, serial_no: product.serial_no,
       date: displayDate(snapshot.settings.stamping_date), owner: [product.name, product.address].filter(Boolean).join('\n'),

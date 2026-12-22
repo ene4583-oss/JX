@@ -34,12 +34,12 @@ test('Chinese 型号 and 型號 headers both import into the Model field',async(
  for(const title of ['型号','型號']){const book=new Excel.Workbook(),sheet=book.addWorksheet('Records');sheet.addRow(['Name','Address','Type','Brand','S/No',title,'Baru/Lama']);sheet.addRow(['Client','Road','ATS','TEST','000123','IMPORTANT MODEL','L']);const {rows,summary}=await parse(Buffer.from(await book.xlsx.writeBuffer()));assert.equal(rows[0].Model,'IMPORTANT MODEL');assert.ok(summary.imported_columns.includes('Model'));}
 });
 
-test('Excel accepts more than 20,000 rows and rejects more than 50,000 data rows',async()=>{
+test('Excel accepts rows beyond the former 50,000-row limit',async()=>{
  const book=new Excel.Workbook(),sheet=book.addWorksheet('Records');sheet.addRow(headers);
  for(let i=0;i<25000;i++)sheet.addRow(['','Customer '+i]);
  const result=await parse(Buffer.from(await book.xlsx.writeBuffer()));assert.equal(result.summary.valid_rows,25000);
  sheet.getCell(50002,2).value='Too many rows';
- await assert.rejects(parse(Buffer.from(await book.xlsx.writeBuffer())),/50,000/);
+ const large=await parse(Buffer.from(await book.xlsx.writeBuffer()));assert.equal(large.summary.valid_rows,25001);
 });
 
 test('Excel ZIP checks accept a valid container above 10MB within the new upload limit',async()=>{

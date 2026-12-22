@@ -85,7 +85,7 @@ class Service {
     return {filter:filter+' OR '+regExpression('new_reg')+' OR '+regExpression('old_reg'),args:[...args,...Array(2).fill('%'+q.replace(/[\s/-]/g,'').toUpperCase()+'%')]};
   }
   async products(q,page,sort='sequence',direction='asc') {
-    check(Number.isInteger(page)&&page>=0&&page<=100000,'Invalid search conditions.');
+    check(Number.isInteger(page)&&page>=0,'Invalid search conditions.');
     const order=require('./product-sort').orderBy(sort,direction);
     const {filter,args}=this.productSearch(q);
     const count = await this.one('SELECT COUNT(*) AS count FROM app_products p JOIN app_customers c ON c.id=p.customer_id AND NOT EXISTS(SELECT 1 FROM app_deleted_customers dc WHERE dc.customer_id=c.id) ' + filter, args);
@@ -160,15 +160,12 @@ class Service {
     const active=await this.q('SELECT id FROM app_scan_sessions WHERE id=? AND mobile_hash=? AND expires_at>NOW() FOR UPDATE',[sessionId,hash(mobile)]);check(active.length,'Phone pairing expired or was ended. Create a new pairing QR on the computer and scan it again.',410);
     await require('./pair-devices').verifyPhone(this,sessionId,mobile,user);await this.q('UPDATE app_pair_devices SET mobile_seen_at=UTC_TIMESTAMP(3) WHERE session_id=?',[sessionId]);
     const product = await this.product(productId);
-    const count = await this.one('SELECT COUNT(*) AS count FROM app_scan_items WHERE session_id=?', [sessionId]);
-    const existing = await this.q('SELECT product_id FROM app_scan_items WHERE session_id=? AND product_id=?', [sessionId, productId]);
-    check(count.count < 500 || existing.length, 'The pairing queue is full.');
     await this.q('INSERT INTO app_scan_items(session_id,product_id,scanned_by) VALUES (?,?,?) ON DUPLICATE KEY UPDATE scanned_by=VALUES(scanned_by)', [sessionId, productId, user]);
     await this.q('INSERT INTO app_scan_deliveries(session_id,product_id) VALUES (?,?) ON DUPLICATE KEY UPDATE version=version+1',[sessionId,productId]);const delivery=await this.one('SELECT version FROM app_scan_deliveries WHERE session_id=? AND product_id=?',[sessionId,productId]);
     return { success: true, product,delivery_version:Number(delivery.version) };
   }
   async acknowledgeDeliveries(sessionId,input,user){
-    await this.ownedPair(sessionId,user);check(Array.isArray(input.items)&&input.items.length<=500,'Invalid delivery acknowledgements.');
+    await this.ownedPair(sessionId,user);check(Array.isArray(input.items),'Invalid delivery acknowledgements.');
     for(const item of input.items){check(typeof item.product_id==='string'&&Number.isInteger(item.version)&&item.version>=0,'Invalid delivery version.');await this.q('UPDATE app_scan_deliveries SET acknowledged=GREATEST(acknowledged,LEAST(version,?)) WHERE session_id=? AND product_id=?',[item.version,sessionId,item.product_id]);}
     return {success:true};
   }
@@ -228,17 +225,17 @@ class Service {
     await this.audit(user.id,'job.update',jobId);return {id:jobId};
   }
   async deleteJob(jobId,user) { await this.ownedJob(jobId,user);await this.q('DELETE FROM app_job_items WHERE job_id=?',[jobId]);await this.q('DELETE FROM app_jobs WHERE id=?',[jobId]);await this.audit(user.id,'job.delete',jobId);return {success:true}; }
-  async exportProducts() { const rows=await this.q(productSql+' ORDER BY p.created_at LIMIT 20001');check(rows.length<=20000,'More than 20,000 products. Export in smaller batches.');return require('./export').records(rows.map(p=>({p:{...p,details:decode(p.details)},settings:{},index:0}))); }
+  async exportProducts() { const rows=await this.q(productSql+' ORDER BY p.created_at');return require('./export').records(rows.map(p=>({p:{...p,details:decode(p.details)},settings:{},index:0}))); }
   async recordSummary() {
     const row=await this.one("SELECT COUNT(*) AS forms,COALESCE(SUM(JSON_LENGTH(JSON_EXTRACT(snapshot,'$.products'))),0) AS records,DATE_FORMAT(MIN(stamping_date),'%Y-%m-%d') AS first_date,DATE_FORMAT(MAX(stamping_date),'%Y-%m-%d') AS last_date FROM app_jobs");
     return {...row,forms:Number(row.forms),records:Number(row.records)};
   }
   async exportRecords(jobId,filter={}) {
-    const f=require('./workflow').filters(filter);if(!jobId){const count=await this.one("SELECT COALESCE(SUM(JSON_LENGTH(JSON_EXTRACT(snapshot,'$.products'))),0) AS n FROM app_jobs"+f.where,f.args);check(Number(count.n)<=200000,'More than 200,000 matching records. Choose a shorter date range.');}
+    const f=require('./workflow').filters(filter);
     const rows=jobId?[await this.job(jobId)]:await this.q('SELECT title,snapshot FROM app_jobs'+f.where+' ORDER BY stamping_date,created_at',f.args);
     let records=rows.flatMap(row=>{const snap=typeof row.snapshot==='object'&&row.snapshot.products?row.snapshot:decode(row.snapshot);return snap.products.map((p,index)=>({p,settings:snap.settings,index}));});
     if(filter.q)records=records.filter(row=>require('./workflow').matchesRecord(row.p,filter.q));
-    check(records.length<=200000,'More than 200,000 records. Export individual forms.');
+
     return require('./export').records(records,{completed:true});
   }
   async jobs() { return this.q("SELECT j.id,j.title,j.stamping_date,j.created_at,j.created_by,u.username,JSON_LENGTH(JSON_EXTRACT(j.snapshot,'$.products')) AS count FROM app_jobs j JOIN app_users u ON u.id=j.created_by ORDER BY j.created_at DESC LIMIT 200"); }

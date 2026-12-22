@@ -2,7 +2,7 @@
 const {check,text,hash,decode,HttpError}=require('./util');
 function stable(value){if(Array.isArray(value))return value.map(stable);if(value&&typeof value==='object')return Object.fromEntries(Object.keys(value).sort().map(key=>[key,stable(value[key])]));return value;}
 async function save(s,input,user){
- check(input&&Array.isArray(input.products)&&input.products.length>0&&input.products.length<=50,'Add 1–50 products per batch.');
+ check(input&&Array.isArray(input.products)&&input.products.length>0,'Add at least 1 product.');
  const request=text(input,'request_id',36);check(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(request),'A batch request ID is required.');
  const signature=hash(JSON.stringify(stable({customer_id:input.customer_id||'',customer_version:input.customer_version??null,customer:input.customer,products:input.products})));
  await s.q('INSERT IGNORE INTO app_product_batches(request_id,user_id,input_hash,product_ids) VALUES (?,?,?,?)',[request,user,signature,'[]']);

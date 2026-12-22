@@ -17,7 +17,7 @@ const network = require('./network');
 const imports = require('./import');
 const importLimits = require('./import-limits');
 const SHORT_SESSION_MS=12*60*60*1000, REMEMBER_SESSION_MS=30*24*60*60*1000;
-const printJsonPaths=['/api/jobs/preview','/api/jobs/list-preview','/api/qr/labels.pdf','/api/records/list.pdf','/api/jadual'];
+const printJsonPaths=['/api/jobs','/api/products/batch','/api/pairs','/api/device-groups','/api/jobs/preview','/api/jobs/list-preview','/api/qr/labels.pdf','/api/records/list.pdf','/api/jadual'];
 const frontend = path.join(__dirname, '../../frontend');
 const asyncCall = fn => (req, res, next) => Promise.resolve(fn(req, res, next)).catch(next);
 const saveSession = req => new Promise((resolve, reject) => req.session.save(error => error ? reject(error) : resolve()));
@@ -65,7 +65,7 @@ async function apiApp(pool, config) {
     }
     next();
   }));
-  app.get('/api/auth', (req, res) => res.json({ version:'2026.12.14.5', authenticated: !!req.user, csrf: req.session.csrf, ...(req.user ? { user: req.user,login_expires_at:req.session.loginExpiresAt?new Date(req.session.loginExpiresAt).toISOString():null } : {}) }));
+  app.get('/api/auth', (req, res) => res.json({ version:'2026.12.14.6', authenticated: !!req.user, csrf: req.session.csrf, ...(req.user ? { user: req.user,login_expires_at:req.session.loginExpiresAt?new Date(req.session.loginExpiresAt).toISOString():null } : {}) }));
   app.use('/api', (req, res, next) => {
     if (!['GET', 'HEAD', 'OPTIONS'].includes(req.method)) {
       const origin = req.get('origin');
