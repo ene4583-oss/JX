@@ -3,7 +3,7 @@ const QRCode = require('qrcode');
 const { check, text, id, hash, normalized, decode, date, HttpError } = require('./util');
 const formats = require('./formats');
 const pdf = require('./pdf');
-const productSql = 'SELECT p.*,c.name,c.address,c.area,c.phone,c.version AS customer_version,qd.new_reg AS queue_new_reg,UNIX_TIMESTAMP(p.created_at) AS created_epoch,UNIX_TIMESTAMP(p.updated_at) AS saved_epoch FROM app_products p JOIN app_customers c ON c.id=p.customer_id AND NOT EXISTS(SELECT 1 FROM app_deleted_customers dc WHERE dc.customer_id=c.id) LEFT JOIN app_queue_drafts qd ON qd.product_id=p.id ';
+const productSql = 'SELECT p.*,c.name,c.address,c.area,c.phone,c.version AS customer_version,qd.new_reg AS queue_new_reg,UNIX_TIMESTAMP(p.created_at) AS created_epoch,UNIX_TIMESTAMP(p.updated_at) AS saved_epoch FROM app_products p JOIN app_customers c ON c.id=p.customer_id AND NOT EXISTS(SELECT 1 FROM app_deleted_products dp WHERE dp.product_id=p.id) AND NOT EXISTS(SELECT 1 FROM app_deleted_customers dc WHERE dc.customer_id=c.id) LEFT JOIN app_queue_drafts qd ON qd.product_id=p.id ';
 class Service {
   constructor(db, publicUrl) { this.db = db; this.publicUrl = publicUrl; }
   async q(sql, args = []) { return (await this.db.query(sql, args))[0]; }
@@ -88,9 +88,22 @@ class Service {
     check(Number.isInteger(page)&&page>=0,'Invalid search conditions.');
     const order=require('./product-sort').orderBy(sort,direction);
     const {filter,args}=this.productSearch(q);
-    const count = await this.one('SELECT COUNT(*) AS count FROM app_products p JOIN app_customers c ON c.id=p.customer_id AND NOT EXISTS(SELECT 1 FROM app_deleted_customers dc WHERE dc.customer_id=c.id) ' + filter, args);
+    const count = await this.one('SELECT COUNT(*) AS count FROM app_products p JOIN app_customers c ON c.id=p.customer_id AND NOT EXISTS(SELECT 1 FROM app_deleted_products dp WHERE dp.product_id=p.id) AND NOT EXISTS(SELECT 1 FROM app_deleted_customers dc WHERE dc.customer_id=c.id) ' + filter, args);
     const rows = await this.q(productSql + filter + ' ORDER BY '+order+' LIMIT 30 OFFSET ?', [...args, page * 30]);
     return { total: Number(count.count), page, items: rows.map(row => this.hydrate(row)) };
+  }
+  async deleteProduct(productId,input,user){
+    const product=await this.product(productId);
+    const locked=await this.one('SELECT version FROM app_products WHERE id=? FOR UPDATE',[productId]);
+    check(Number.isInteger(input?.version)&&locked.version===input.version,'This product changed. Reload it before deleting.',409);
+    await this.q('INSERT INTO app_deleted_products(product_id,deleted_by) VALUES (?,?)',[productId,user.id]);
+    await this.q('UPDATE app_products SET identity_hash=NULL,version=version+1,updated_at=updated_at WHERE id=?',[productId]);
+    await this.q('DELETE FROM app_group_queue WHERE product_id=?',[productId]);
+    await this.q('DELETE FROM app_group_products WHERE product_id=?',[productId]);
+    await this.q('DELETE FROM app_queue_drafts WHERE product_id=?',[productId]);
+    await this.q('DELETE FROM app_scan_items WHERE product_id=?',[productId]);
+    await this.audit(user.id,'product.delete',productId);
+    return {success:true,product_id:product.id};
   }
   async qrProducts(q){const {filter,args}=this.productSearch(q);return (await this.q(productSql+filter+' ORDER BY p.updated_at DESC,p.id',args)).map(row=>this.hydrate(row));}
   async qrLabels(input){const ids=input?.product_ids;check(Array.isArray(ids)&&ids.length>0,'Select at least 1 product for QR labels.');check(ids.every(value=>typeof value==='string'&&/^[0-9a-f-]{36}$/i.test(value))&&new Set(ids).size===ids.length,'Invalid or duplicate product IDs.');const rows=await this.productsByIds(ids),byId=new Map(rows.map(row=>[row.id,row]));check(rows.length===ids.length,'Some selected products no longer exist. Refresh the QR selection.',404);return require('./qr-labels').generate(ids.map(id=>byId.get(id)),this.publicUrl);}

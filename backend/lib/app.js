@@ -65,7 +65,7 @@ async function apiApp(pool, config) {
     }
     next();
   }));
-  app.get('/api/auth', (req, res) => res.json({ version:'2026.12.14.8', authenticated: !!req.user, csrf: req.session.csrf, ...(req.user ? { user: req.user,login_expires_at:req.session.loginExpiresAt?new Date(req.session.loginExpiresAt).toISOString():null } : {}) }));
+  app.get('/api/auth', (req, res) => res.json({ version:'2026.12.14.9', authenticated: !!req.user, csrf: req.session.csrf, ...(req.user ? { user: req.user,login_expires_at:req.session.loginExpiresAt?new Date(req.session.loginExpiresAt).toISOString():null } : {}) }));
   app.use('/api', (req, res, next) => {
     if (!['GET', 'HEAD', 'OPTIONS'].includes(req.method)) {
       const origin = req.get('origin');
@@ -118,6 +118,7 @@ async function apiApp(pool, config) {
   app.post('/api/qr/labels.pdf',asyncCall(async(req,res)=>fileResponse(res,await service.qrLabels(req.body),'JX-QR-Labels.pdf')));
   route('get', '/api/products', (s, r) => s.products(String(r.query.q || ''), Number(r.query.page || 0),String(r.query.sort||'sequence'),String(r.query.direction||'asc')));
   route('put','/api/products/:id/queue-details',(s,r)=>require('./queue-edit').save(s,r.params.id,r.body,r.user.id),true);
+  route('delete','/api/products/:id',(s,r)=>s.deleteProduct(r.params.id,r.body,r.user),true);
   route('get', '/api/products/:id', (s, r) => s.product(r.params.id));
   route('post','/api/products/batch',(s,r)=>require('./batch-products').save(s,r.body,r.user.id),true);
   route('post', '/api/products', (s, r) => s.saveProduct(null, r.body, r.user.id), true);

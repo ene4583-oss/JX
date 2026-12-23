@@ -109,3 +109,5 @@
 #directory-list .work-table th:nth-child(1){width:17%}#directory-list .work-table th:nth-child(2){width:26%}#directory-list .work-table th:nth-child(3){width:13%}#directory-list .work-table th:nth-child(4){width:12%}#directory-list .work-table th:nth-child(5){width:7%}#directory-list .work-table th:last-child{width:25%}#directory-products .work-table th:last-child{width:25%}
 #directory-list .directory-actions,#directory-products .directory-actions{display:flex;flex-wrap:wrap;gap:4px}
 #customer-create-matches{margin:8px 0 16px}#customer-create-matches button{display:block;width:100%;white-space:normal;text-align:left;margin:6px 0}#directory-products-panel{margin-top:24px}
+
+@media(min-width:761px){main:has(#customers:not([hidden])){max-width:1800px;padding:0 16px}#directory-list .work-table,#directory-products .work-table{font-size:12px;line-height:1.55}#directory-list .work-table td,#directory-products .work-table td{padding:9px 5px}#directory-products-panel{padding:0;border:0;background:transparent}}

@@ -236,3 +236,10 @@ CREATE TABLE IF NOT EXISTS app_template_companies (
  company VARCHAR(3) PRIMARY KEY, display_name VARCHAR(150) NOT NULL,
  enabled TINYINT NOT NULL DEFAULT 1, version INT NOT NULL DEFAULT 0
 ) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS app_deleted_products (
+ product_id VARCHAR(36) PRIMARY KEY,
+ deleted_by VARCHAR(36) NOT NULL,
+ deleted_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+ FOREIGN KEY(product_id) REFERENCES app_products(id) ON DELETE CASCADE
+) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
