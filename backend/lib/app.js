@@ -17,7 +17,7 @@ const network = require('./network');
 const imports = require('./import');
 const importLimits = require('./import-limits');
 const SHORT_SESSION_MS=12*60*60*1000, REMEMBER_SESSION_MS=30*24*60*60*1000;
-const printJsonPaths=['/api/jobs','/api/products/batch','/api/pairs','/api/device-groups','/api/jobs/preview','/api/jobs/list-preview','/api/qr/labels.pdf','/api/records/list.pdf','/api/jadual'];
+const printJsonPaths=['/api/workspace','/api/jobs','/api/products/batch','/api/pairs','/api/device-groups','/api/jobs/preview','/api/jobs/list-preview','/api/qr/labels.pdf','/api/records/list.pdf','/api/jadual'];
 const frontend = path.join(__dirname, '../../frontend');
 const asyncCall = fn => (req, res, next) => Promise.resolve(fn(req, res, next)).catch(next);
 const saveSession = req => new Promise((resolve, reject) => req.session.save(error => error ? reject(error) : resolve()));
@@ -38,7 +38,7 @@ function harden(app, config) {
 }
 function staticFiles(app) {
   app.get(['/', '/index.html'], (req, res) => res.sendFile(path.join(frontend, 'index.html')));
-  for (const file of ['app.js', 'app.css','workflow.js','templates.js','qr-image.js','qr-worker.js','queue-sync.js','tiff-worker.js','atn-options.js','form-fields.js','customer-entry.js','group-sync.js','record-editor.js','mobile-scan.js','queue-editing.js','escpos.js','bluetooth-print.js','table-sort.js','queue-transfer.js','jadual.js','batch-products.js','field-presets.js','preset-settings.js','offline.js']) app.get('/' + file, (req, res) => res.sendFile(path.join(frontend, file)));
+  for (const file of ['app.js', 'app.css','workflow.js','templates.js','qr-image.js','qr-worker.js','queue-sync.js','tiff-worker.js','atn-options.js','form-fields.js','customer-entry.js','group-sync.js','record-editor.js','mobile-scan.js','queue-editing.js','escpos.js','bluetooth-print.js','table-sort.js','queue-transfer.js','jadual.js','batch-products.js','field-presets.js','preset-settings.js','offline.js','customers.js']) app.get('/' + file, (req, res) => res.sendFile(path.join(frontend, file)));
   for(const resource of ['cmaps','standard_fonts','wasm'])app.use('/vendor/pdfjs/'+resource,express.static(path.join(__dirname,'../node_modules/pdfjs-dist',resource),{dotfiles:'deny'}));
   app.use('/vendor/pdfjs',express.static(path.join(__dirname,'../node_modules/pdfjs-dist/build'),{dotfiles:'deny'}));
   app.get('/vendor/heic-worker.js',(req,res)=>{res.set('Content-Security-Policy',"default-src 'none'; script-src 'self' 'unsafe-eval'; connect-src 'none'");res.sendFile(path.join(frontend,'vendor/heic-worker.js'));});
@@ -65,7 +65,7 @@ async function apiApp(pool, config) {
     }
     next();
   }));
-  app.get('/api/auth', (req, res) => res.json({ version:'2026.12.14.6', authenticated: !!req.user, csrf: req.session.csrf, ...(req.user ? { user: req.user,login_expires_at:req.session.loginExpiresAt?new Date(req.session.loginExpiresAt).toISOString():null } : {}) }));
+  app.get('/api/auth', (req, res) => res.json({ version:'2026.12.14.7', authenticated: !!req.user, csrf: req.session.csrf, ...(req.user ? { user: req.user,login_expires_at:req.session.loginExpiresAt?new Date(req.session.loginExpiresAt).toISOString():null } : {}) }));
   app.use('/api', (req, res, next) => {
     if (!['GET', 'HEAD', 'OPTIONS'].includes(req.method)) {
       const origin = req.get('origin');
@@ -102,6 +102,10 @@ async function apiApp(pool, config) {
   route('get','/api/areas',async(s,r)=>{const q=text(r.query,'q',150).toUpperCase();const rows=await s.q('SELECT DISTINCT c.area,(d.customer_id IS NULL) AS active FROM app_customers c LEFT JOIN app_deleted_customers d ON d.customer_id=c.id'),normalize=require('./util').normalized,active=new Set(rows.filter(row=>row.active).map(row=>normalize(row.area))),blocked=new Set(rows.filter(row=>!row.active&&!active.has(normalize(row.area))).map(row=>normalize(row.area)));return (await require('./field-presets').read(s)).catalog.area.filter(value=>value.toUpperCase().includes(q)&&!blocked.has(require('./util').normalized(value))).slice(0,50);});
   route('get','/api/presets',s=>require('./field-presets').read(s));
   route('get', '/api/formats', async s => ({ companies: formats.companies, types: formats.types, details: formats.details, form_fields:formats.formFields, form_options:formats.formOptions,...await require('./form-templates').catalog(s) }));
+  route('get','/api/customer-directory',(s,r)=>require('./customer-directory').list(s,r.query));
+  route('get','/api/customers/:id/products',(s,r)=>require('./customer-directory').products(s,r.params.id,r.query));
+  route('get','/api/workspace/revision',async s=>({revision:String((await s.one('SELECT COALESCE(MAX(id),0) AS revision FROM app_audit')).revision)}));
+  route('post','/api/workspace/products',async(s,r)=>{const ids=r.body.product_ids;check(Array.isArray(ids)&&ids.every(value=>typeof value==='string'&&/^[0-9a-f-]{36}$/i.test(value))&&new Set(ids).size===ids.length,'Invalid product IDs.');const items=await s.productsByIds(ids),found=new Set(items.map(row=>row.id));return {items,missing:ids.filter(id=>!found.has(id))};});
   route('get', '/api/customers', (s, r) => s.customers(String(r.query.q || '')));
   route('get','/api/customers/deleted',(s,r)=>s.deletedCustomers(String(r.query.q||''),r.user));
   route('get','/api/customers/:id/deletion-info',(s,r)=>s.customerDeletionInfo(r.params.id,r.user));
