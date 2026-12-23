@@ -103,4 +103,9 @@
 
 #offline-result{white-space:pre-wrap;overflow-wrap:anywhere}
 
-#directory-list table,#directory-products table{width:100%;table-layout:fixed}#directory-list td,#directory-products td{white-space:normal;overflow-wrap:anywhere;vertical-align:top}#directory-list .directory-actions,#directory-products .directory-actions{display:flex;flex-wrap:wrap;gap:6px}#customer-create-matches{margin:8px 0 16px}#customer-create-matches button{display:block;width:100%;white-space:normal;text-align:left;margin:6px 0}#directory-products-panel{margin-top:24px}@media(max-width:700px){#directory-list table,#directory-list tbody,#directory-list tr,#directory-list td,#directory-products table,#directory-products tbody,#directory-products tr,#directory-products td{display:block;width:100%}#directory-list thead,#directory-products thead{display:none}#directory-list tr,#directory-products tr{border:1px solid var(--line);padding:12px;margin:10px 0}#directory-list td::before,#directory-products td::before{content:attr(data-label) ": ";font-weight:600}}
+#directory-list,#directory-products{border:1px solid var(--line);background:white;margin:16px 0}
+#directory-list .work-table,#directory-products .work-table{width:100%;min-width:0;table-layout:fixed}
+#directory-list .work-table td,#directory-list .work-table th,#directory-products .work-table td,#directory-products .work-table th{min-width:0!important;max-width:none;padding:7px 4px;white-space:normal;overflow-wrap:anywhere;vertical-align:top}
+#directory-list .work-table th:nth-child(1){width:17%}#directory-list .work-table th:nth-child(2){width:26%}#directory-list .work-table th:nth-child(3){width:13%}#directory-list .work-table th:nth-child(4){width:12%}#directory-list .work-table th:nth-child(5){width:7%}#directory-list .work-table th:last-child{width:25%}#directory-products .work-table th:last-child{width:25%}
+#directory-list .directory-actions,#directory-products .directory-actions{display:flex;flex-wrap:wrap;gap:4px}
+#customer-create-matches{margin:8px 0 16px}#customer-create-matches button{display:block;width:100%;white-space:normal;text-align:left;margin:6px 0}#directory-products-panel{margin-top:24px}
