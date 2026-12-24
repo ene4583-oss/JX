@@ -578,3 +578,7 @@ The photo cleanup now preserves other area options. For databases already starte
 ## Merge existing Product Settings options — 2026.12.14.13
 
 All six categories support renaming into an already existing option. The existing target spelling is retained, equivalent options collapse into one, and matching products and completed/export records are synchronized. Currency decimals and unit spacing are normalized for target matching (70.6 → 70.60, 30 kg → 30KG). The UI reports “Options merged. Matching records updated.” Customer merges still require the same name, full address and destination area; product IDs remain distinct.
+
+## Existing option merge validation — 2026.12.14.14
+
+Unrelated historical spacing variants (for example KG BARU / KGBARU) no longer block saving SG RUAB → SG RUAN or other option renames. The selected source and existing target still merge and synchronize records; unrelated options are retained. New duplicate additions continue to be validated.
