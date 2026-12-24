@@ -569,4 +569,8 @@ Customers uses the same desktop workspace width as Products & Scan. Open a custo
 
 Save on a Product Settings option now renames matching values already used by products, completed records, Trash snapshots and legacy Excel history. Brand/Model matching is exact after case and whitespace normalization; fees compare numerically and kg/Senggatan ignore spaces. Printed fields regenerate affected saved PDFs; fee edits update list amounts. Products retain their saved dates, customer/product identities stay distinct, and renaming to an existing option consolidates only the options. Delete removes a selectable option without deleting business records. Other connected browser views refresh through the shared audit revision.
 
-A one-time Kawasan cleanup changes BENTOT to BENTONG and only the photo spellings G, GO THONG, GOTHONG, GOT, GOTHONG J, GOTHONG JAY and GO JAYA to GOTHONG JAYA. It leaves other G-prefixed customer areas untouched. The selectable area list becomes BENTONG and GOTHONG JAYA; other areas remain in customer/product history and are suppressed from automatic option re-addition. Later manual settings edits survive restart.
+A one-time Kawasan cleanup changes BENTOT to BENTONG and only the photo spellings G, GO THONG, GOTHONG, GOT, GOTHONG J, GOTHONG JAY and GO JAYA to GOTHONG JAYA. It leaves other G-prefixed customer areas untouched. Only those exact photo spellings are removed from the selectable area list; all other Kawasan options remain available. Later manual settings edits survive restart.
+
+## Restore other Kawasan options — 2026.12.14.12
+
+The photo cleanup now preserves other area options. For databases already started with 2026.12.14.11, a one-time repair restores non-photo options from the retained suppression list and existing active customer areas without changing customer/product records or dates. Only BENTOT and the exact photo misspellings stay removed. Later manual deletions and renames survive restart.
