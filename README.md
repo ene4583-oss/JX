@@ -574,3 +574,7 @@ A one-time Kawasan cleanup changes BENTOT to BENTONG and only the photo spelling
 ## Restore other Kawasan options — 2026.12.14.12
 
 The photo cleanup now preserves other area options. For databases already started with 2026.12.14.11, a one-time repair restores non-photo options from the retained suppression list and existing active customer areas without changing customer/product records or dates. Only BENTOT and the exact photo misspellings stay removed. Later manual deletions and renames survive restart.
+
+## Merge existing Product Settings options — 2026.12.14.13
+
+All six categories support renaming into an already existing option. The existing target spelling is retained, equivalent options collapse into one, and matching products and completed/export records are synchronized. Currency decimals and unit spacing are normalized for target matching (70.6 → 70.60, 30 kg → 30KG). The UI reports “Options merged. Matching records updated.” Customer merges still require the same name, full address and destination area; product IDs remain distinct.
