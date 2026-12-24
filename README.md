@@ -564,3 +564,9 @@ Customer edits keep the existing exact-name/address/Kawasan propagation/merge ru
 ## Customers list and individual product deletion — 2026.12.14.9
 
 Customers uses the same desktop workspace width as Products & Scan. Open a customer's Products list and use Delete to remove a mistaken product after confirmation. The customer and existing Complete Record snapshots/PDFs remain intact; the product is hidden from active searches and QR access and removed from the shared queue. Other open browsers refresh automatically. Deleted product identities are released so a corrected product can be added, while offline imports cannot silently restore the deleted product ID.
+
+## Used Product Settings values — 2026.12.14.11
+
+Save on a Product Settings option now renames matching values already used by products, completed records, Trash snapshots and legacy Excel history. Brand/Model matching is exact after case and whitespace normalization; fees compare numerically and kg/Senggatan ignore spaces. Printed fields regenerate affected saved PDFs; fee edits update list amounts. Products retain their saved dates, customer/product identities stay distinct, and renaming to an existing option consolidates only the options. Delete removes a selectable option without deleting business records. Other connected browser views refresh through the shared audit revision.
+
+A one-time Kawasan cleanup changes BENTOT to BENTONG and only the photo spellings G, GO THONG, GOTHONG, GOT, GOTHONG J, GOTHONG JAY and GO JAYA to GOTHONG JAYA. It leaves other G-prefixed customer areas untouched. The selectable area list becomes BENTONG and GOTHONG JAYA; other areas remain in customer/product history and are suppressed from automatic option re-addition. Later manual settings edits survive restart.
